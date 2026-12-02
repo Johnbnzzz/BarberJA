@@ -741,6 +741,16 @@
                         
                         <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                             <input type="text" id="adminSearchInput" onkeyup="renderAdminTable()" placeholder="Buscar cliente o servicio..." class="bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 w-full sm:w-56 font-medium">
+                            <label for="adminDateFilter" class="sr-only">Filtrar turnos por fecha</label>
+                            <select id="adminDateFilter" onchange="updateAdminDateFilter()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 font-bold">
+                                <option value="all">Todas las fechas</option>
+                                <option value="today">Hoy</option>
+                                <option value="tomorrow">Mañana</option>
+                                <option value="three-days">Dentro de 3 días</option>
+                                <option value="custom">Elegir fecha...</option>
+                            </select>
+                            <label for="adminCustomDate" class="sr-only">Fecha de los turnos</label>
+                            <input type="date" id="adminCustomDate" onchange="renderAdminTable()" class="hidden bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 font-bold">
                             <select id="adminStatusFilter" onchange="renderAdminTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 font-bold">
                                 <option value="todos">Todos los Estados</option>
                                 <option value="Pendiente">Pendiente</option>
@@ -1256,7 +1266,6 @@
         };
 
         let currentFinanceFilter = 'hoy';
-        let todayAppointmentsOnly = false;
         let activeReminderAppId = null;
         let activeReminderTemplate = 'estandar';
 
@@ -2345,15 +2354,35 @@
             return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         }
 
-        function toggleTodayAppointmentsFilter() {
-            todayAppointmentsOnly = !todayAppointmentsOnly;
-            const button = document.getElementById('todayAppointmentsFilter');
-            button.setAttribute('aria-pressed', String(todayAppointmentsOnly));
-            button.classList.toggle('border-blue-600', todayAppointmentsOnly);
-            button.classList.toggle('bg-blue-50', todayAppointmentsOnly);
-            button.classList.toggle('border-slate-200', !todayAppointmentsOnly);
-            button.classList.toggle('bg-white', !todayAppointmentsOnly);
+        function getDateAfterDays(days) {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function updateAdminDateFilter() {
+            const filter = document.getElementById('adminDateFilter').value;
+            const customDate = document.getElementById('adminCustomDate');
+            customDate.classList.toggle('hidden', filter !== 'custom');
+            if (filter === 'custom' && !customDate.value) customDate.value = getLocalDateString();
+            updateTodayFilterButton();
             renderAdminTable();
+        }
+
+        function updateTodayFilterButton() {
+            const selected = document.getElementById('adminDateFilter').value === 'today';
+            const button = document.getElementById('todayAppointmentsFilter');
+            button.setAttribute('aria-pressed', String(selected));
+            button.classList.toggle('border-blue-600', selected);
+            button.classList.toggle('bg-blue-50', selected);
+            button.classList.toggle('border-slate-200', !selected);
+            button.classList.toggle('bg-white', !selected);
+        }
+
+        function toggleTodayAppointmentsFilter() {
+            const filter = document.getElementById('adminDateFilter');
+            filter.value = filter.value === 'today' ? 'all' : 'today';
+            updateAdminDateFilter();
             document.getElementById('adminTableBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
@@ -2362,14 +2391,20 @@
             const appointments = getAppointments();
             const search = (document.getElementById('adminSearchInput')?.value || '').toLowerCase();
             const statusFilter = document.getElementById('adminStatusFilter')?.value || 'todos';
-            const today = getLocalDateString();
+            const dateFilter = document.getElementById('adminDateFilter')?.value || 'all';
+            const selectedDate = {
+                today: getLocalDateString(),
+                tomorrow: getDateAfterDays(1),
+                'three-days': getDateAfterDays(3),
+                custom: document.getElementById('adminCustomDate')?.value
+            }[dateFilter];
 
             const filtered = appointments.filter(a => {
                 const matchesSearch = a.clientName.toLowerCase().includes(search) || 
                                       a.serviceName.toLowerCase().includes(search) || 
                                       a.phone.includes(search);
                 const matchesStatus = statusFilter === 'todos' || a.status === statusFilter;
-                const matchesDate = !todayAppointmentsOnly || (a.date === today && a.status !== 'Cancelado');
+                const matchesDate = dateFilter === 'all' || (a.date === selectedDate && (a.status !== 'Cancelado' || statusFilter === 'Cancelado'));
                 return matchesSearch && matchesStatus && matchesDate;
             });
 
@@ -2377,7 +2412,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="7" class="p-8 text-center text-slate-400 font-semibold text-xs">
-                            ${todayAppointmentsOnly ? 'No hay turnos para hoy con los filtros seleccionados.' : 'No se encontraron turnos registrados.'}
+                            ${dateFilter === 'all' ? 'No se encontraron turnos registrados.' : 'No hay turnos para esta fecha con los filtros seleccionados.'}
                         </td>
                     </tr>
                 `;
