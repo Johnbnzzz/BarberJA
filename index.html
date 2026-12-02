@@ -177,7 +177,7 @@
                 <div class="pt-8 border-t border-slate-200 max-w-3xl mx-auto grid grid-cols-2 md:grid-cols-3 gap-4 text-slate-700 text-xs sm:text-sm">
                     <div class="flex items-center justify-center gap-2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
                         <i data-lucide="clock" class="w-4 h-4 text-[#0062ff]"></i>
-                        <span class="font-semibold">Lun - Sáb: 08:00 - 20:00 hs</span>
+                        <span class="font-semibold">Lun - Sáb: 10:00 - 19:00 hs</span>
                     </div>
                     <a href="https://maps.app.goo.gl/m2eefTRj9DB1SePM6" target="_blank" class="flex items-center justify-center gap-2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-500/50 transition-colors">
                         <i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-500"></i>
@@ -210,7 +210,7 @@
                 <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
                     <span class="text-[#0062ff] text-xs font-extrabold uppercase tracking-widest">Agendador Online</span>
                     <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 brand-font">Reserva tu Turno</h2>
-                    <p class="text-slate-600 text-sm">Selecciona uno o varios servicios, elige fecha y escoge tu hora disponible de 08:00 a 20:00 hs.</p>
+                    <p class="text-slate-600 text-sm">Selecciona uno o varios servicios, elige fecha y escoge tu hora disponible de 10:00 a 19:00 hs.</p>
                 </div>
 
                 <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xl">
@@ -526,7 +526,7 @@
                             </div>
                             <div>
                                 <h4 class="text-slate-900 font-bold text-sm">Horarios de Atención</h4>
-                                <p class="text-slate-600 text-xs">Lunes a Sábado: 08:00 - 20:00 hs (Continuado)</p>
+                                <p class="text-slate-600 text-xs">Lunes a Sábado: 10:00 - 19:00 hs (Continuado)</p>
                                 <p class="text-slate-400 text-[11px]">Domingos: Cerrado</p>
                             </div>
                         </div>
@@ -652,7 +652,7 @@
                 </button>
                 <button onclick="switchAdminTab('horarios')" id="tabBtnHorarios" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all">
                     <i data-lucide="clock" class="w-4 h-4"></i>
-                    Configurar Horarios (08:00 - 20:00)
+                    Configurar Horarios (10:00 - 19:00)
                 </button>
                 <button onclick="switchAdminTab('finanzas')" id="tabBtnFinanzas" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all">
                     <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
@@ -697,7 +697,7 @@
                         </span>
                     </div>
 
-                    <div class="bg-white border border-slate-200 p-5 rounded-2xl space-y-2 shadow-sm">
+                    <button type="button" id="todayAppointmentsFilter" onclick="toggleTodayAppointmentsFilter()" aria-pressed="false" aria-controls="adminTableBody" class="w-full text-left bg-white border border-slate-200 p-5 rounded-2xl space-y-2 shadow-sm hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
                         <div class="flex items-center justify-between text-slate-500">
                             <span class="text-xs font-bold">Turnos Para Hoy</span>
                             <div class="p-2 rounded-lg bg-blue-50 text-[#0062ff]">
@@ -706,7 +706,7 @@
                         </div>
                         <div class="text-2xl font-black text-slate-900" id="kpiConfirmed">0</div>
                         <span class="text-[11px] text-[#0062ff] font-bold">En agenda del día</span>
-                    </div>
+                    </button>
 
                     <div class="bg-white border border-slate-200 p-5 rounded-2xl space-y-2 shadow-sm">
                         <div class="flex items-center justify-between text-slate-500">
@@ -783,13 +783,13 @@
                                 <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Horarios de Atención
                             </div>
                             <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2">
-                                Franjas Horarias Disponibles (08:00 a 20:00 hs)
+                                Franjas Horarias Disponibles (10:00 a 19:00 hs)
                             </h3>
-                            <p class="text-xs text-slate-500 mt-1">Todas las franjas horarias de 08:00 a 20:00 hs están habilitadas por defecto para las reservas de tus clientes.</p>
+                            <p class="text-xs text-slate-500 mt-1">Todas las franjas horarias de 10:00 a 19:00 hs están habilitadas por defecto para las reservas de tus clientes.</p>
                         </div>
                         <button onclick="resetAllSlotsToDefault()" class="px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-[#0062ff] hover:bg-blue-100 text-xs font-bold transition-all flex items-center gap-2">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                            Restablecer Horario Base (08:00 - 20:00)
+                            Restablecer Horario Base (10:00 - 19:00)
                         </button>
                     </div>
 
@@ -1242,20 +1242,21 @@
             }
         ];
 
-        // 13 franjas horarias continuas de 08:00 a 20:00 hs
+        // 10 franjas horarias continuas de 10:00 a 19:00 hs
         const DEFAULT_TIME_SLOTS = [
-            "08:00", "09:00", "10:00", "11:00", "12:00", 
+            "10:00", "11:00", "12:00",
             "13:00", "14:00", "15:00", "16:00", "17:00", 
-            "18:00", "19:00", "20:00"
+            "18:00", "19:00"
         ];
 
         let bookingState = {
             serviceIds: [1],
             date: new Date().toISOString().split('T')[0],
-            time: "08:00"
+            time: "10:00"
         };
 
         let currentFinanceFilter = 'hoy';
+        let todayAppointmentsOnly = false;
         let activeReminderAppId = null;
         let activeReminderTemplate = 'estandar';
 
@@ -1307,6 +1308,12 @@
             }
 
             if (!localStorage.getItem('bsp_slots')) {
+                localStorage.setItem('bsp_slots', JSON.stringify(DEFAULT_TIME_SLOTS));
+            }
+            // Actualizar solo la configuración base anterior; conservar horarios personalizados.
+            const previousDefaultSlots = Array.from({ length: 13 }, (_, hour) => `${String(hour + 8).padStart(2, '0')}:00`);
+            const savedSlots = JSON.parse(localStorage.getItem('bsp_slots'));
+            if (JSON.stringify(savedSlots) === JSON.stringify(previousDefaultSlots)) {
                 localStorage.setItem('bsp_slots', JSON.stringify(DEFAULT_TIME_SLOTS));
             }
 
@@ -1686,7 +1693,7 @@
             renderAdminSlots();
             renderTimeSlots();
             populateManualTimeDropdown();
-            showToast("Horarios restablecidos a 08:00 - 20:00 hs", "success");
+            showToast("Horarios restablecidos a 10:00 - 19:00 hs", "success");
         }
 
         function renderAdminSlots() {
@@ -2031,7 +2038,7 @@
             // Control de domingos
             if (isSunday(bookingState.date)) {
                 alertSunday?.classList.remove('hidden');
-                grid.innerHTML = `<p class="col-span-full text-xs text-amber-700 font-semibold p-4 bg-amber-50/50 rounded-xl border border-amber-200">Atención únicamente de lunes a sábado de 08:00 a 20:00 hs. Selecciona otra fecha.</p>`;
+                grid.innerHTML = `<p class="col-span-full text-xs text-amber-700 font-semibold p-4 bg-amber-50/50 rounded-xl border border-amber-200">Atención únicamente de lunes a sábado de 10:00 a 19:00 hs. Selecciona otra fecha.</p>`;
                 document.getElementById('availableSlotsCount').innerText = "Cerrado los domingos";
                 if (btnStep2To3) btnStep2To3.disabled = true;
                 return;
@@ -2320,7 +2327,7 @@
 
         function renderAdminMetrics() {
             const appointments = getAppointments();
-            const today = new Date().toISOString().split('T')[0];
+            const today = getLocalDateString();
 
             const todayApps = appointments.filter(a => a.date === today && a.status !== 'Cancelado');
             const todayCompleted = todayApps.filter(a => a.status === 'Completado');
@@ -2333,25 +2340,44 @@
             document.getElementById('todayRemindersCountBadge').innerText = `${todayApps.length} turno(s) para hoy`;
         }
 
+        function getLocalDateString() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function toggleTodayAppointmentsFilter() {
+            todayAppointmentsOnly = !todayAppointmentsOnly;
+            const button = document.getElementById('todayAppointmentsFilter');
+            button.setAttribute('aria-pressed', String(todayAppointmentsOnly));
+            button.classList.toggle('border-blue-600', todayAppointmentsOnly);
+            button.classList.toggle('bg-blue-50', todayAppointmentsOnly);
+            button.classList.toggle('border-slate-200', !todayAppointmentsOnly);
+            button.classList.toggle('bg-white', !todayAppointmentsOnly);
+            renderAdminTable();
+            document.getElementById('adminTableBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         function renderAdminTable() {
             const tbody = document.getElementById('adminTableBody');
             const appointments = getAppointments();
             const search = (document.getElementById('adminSearchInput')?.value || '').toLowerCase();
             const statusFilter = document.getElementById('adminStatusFilter')?.value || 'todos';
+            const today = getLocalDateString();
 
             const filtered = appointments.filter(a => {
                 const matchesSearch = a.clientName.toLowerCase().includes(search) || 
                                       a.serviceName.toLowerCase().includes(search) || 
                                       a.phone.includes(search);
                 const matchesStatus = statusFilter === 'todos' || a.status === statusFilter;
-                return matchesSearch && matchesStatus;
+                const matchesDate = !todayAppointmentsOnly || (a.date === today && a.status !== 'Cancelado');
+                return matchesSearch && matchesStatus && matchesDate;
             });
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="7" class="p-8 text-center text-slate-400 font-semibold text-xs">
-                            No se encontraron turnos registrados.
+                            ${todayAppointmentsOnly ? 'No hay turnos para hoy con los filtros seleccionados.' : 'No se encontraron turnos registrados.'}
                         </td>
                     </tr>
                 `;
@@ -2598,3 +2624,4 @@
     </script>
 </body>
 </html>
+
