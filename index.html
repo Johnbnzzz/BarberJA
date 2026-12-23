@@ -271,7 +271,7 @@
                             </h3>
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                                 <input type="date" id="bookingDateInput" onchange="onDateChanged()" class="bg-slate-50 border border-slate-300 text-slate-900 rounded-xl p-3.5 w-full sm:w-64 focus:outline-none focus:border-blue-600 text-sm font-semibold">
-                                <span class="text-xs text-slate-500 font-medium">Atención continuada de Lunes a Sábado</span>
+                                <span class="text-xs text-slate-500 font-medium">Lunes a sábado, pausa de comida a las 12:00</span>
                             </div>
                             
                             <!-- Sunday Closed Alert Box -->
@@ -526,7 +526,7 @@
                             </div>
                             <div>
                                 <h4 class="text-slate-900 font-bold text-sm">Horarios de Atención</h4>
-                                <p class="text-slate-600 text-xs">Lunes a Sábado: 10:00 - 19:00 hs (Continuado)</p>
+                                <p class="text-slate-600 text-xs">Lunes a Sábado: 10:00 - 19:00 hs (pausa a las 12:00)</p>
                                 <p class="text-slate-400 text-[11px]">Domingos: Cerrado</p>
                             </div>
                         </div>
@@ -795,32 +795,17 @@
                             <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2">
                                 Franjas Horarias Disponibles (10:00 a 19:00 hs)
                             </h3>
-                            <p class="text-xs text-slate-500 mt-1">Todas las franjas horarias de 10:00 a 19:00 hs están habilitadas por defecto para las reservas de tus clientes.</p>
+                            <p class="text-xs text-slate-500 mt-1">Horario fijo de lunes a sábado, de 10:00 a 19:00 hs, sin turnos a las 12:00.</p>
                         </div>
-                        <button onclick="resetAllSlotsToDefault()" class="px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-[#0062ff] hover:bg-blue-100 text-xs font-bold transition-all flex items-center gap-2">
-                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                            Restablecer Horario Base (10:00 - 19:00)
-                        </button>
+                        
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
-                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                            <i data-lucide="plus-circle" class="w-4 h-4 text-[#0062ff]"></i>
-                            Agregar Nueva Franja Horaria
-                        </h4>
-                        <div class="flex flex-wrap items-center gap-3">
-                            <input type="time" id="newTimeSlotInput" class="bg-white border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600">
-                            <button onclick="addNewTimeSlot()" class="px-5 py-2.5 rounded-xl brand-gradient-btn text-white font-bold text-xs shadow-sm hover:opacity-95 transition-all flex items-center gap-1.5">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                Agregar Hora
-                            </button>
-                        </div>
-                    </div>
+                    
 
                     <div>
                         <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-sm font-bold text-slate-900">Horarios Habilitados (<span id="slotsCountBadge">13</span>)</h4>
-                            <span class="text-xs text-slate-500">Haz clic en el basurero para desactivar una hora</span>
+                            <h4 class="text-sm font-bold text-slate-900">Horarios Habilitados (<span id="slotsCountBadge">9</span>)</h4>
+                            <span class="text-xs text-slate-500">Horario fijo</span>
                         </div>
                         <div id="adminSlotsContainer" class="flex flex-wrap gap-2.5"></div>
                     </div>
@@ -1252,9 +1237,9 @@
             }
         ];
 
-        // 10 franjas horarias continuas de 10:00 a 19:00 hs
+        // Horario fijo, con pausa de comida a las 12:00
         const DEFAULT_TIME_SLOTS = [
-            "10:00", "11:00", "12:00",
+            "10:00", "11:00",
             "13:00", "14:00", "15:00", "16:00", "17:00", 
             "18:00", "19:00"
         ];
@@ -1316,16 +1301,6 @@
                 localStorage.setItem('bsp_appointments', JSON.stringify([]));
             }
 
-            if (!localStorage.getItem('bsp_slots')) {
-                localStorage.setItem('bsp_slots', JSON.stringify(DEFAULT_TIME_SLOTS));
-            }
-            // Actualizar solo la configuración base anterior; conservar horarios personalizados.
-            const previousDefaultSlots = Array.from({ length: 13 }, (_, hour) => `${String(hour + 8).padStart(2, '0')}:00`);
-            const savedSlots = JSON.parse(localStorage.getItem('bsp_slots'));
-            if (JSON.stringify(savedSlots) === JSON.stringify(previousDefaultSlots)) {
-                localStorage.setItem('bsp_slots', JSON.stringify(DEFAULT_TIME_SLOTS));
-            }
-
             const sessionExpires = sessionStorage.getItem('ja_session_expires');
             if (sessionStorage.getItem('bsp_admin_authenticated') === 'true' && sessionExpires && Date.now() < parseInt(sessionExpires)) {
                 isAdminLoggedIn = true;
@@ -1368,16 +1343,7 @@
         }
 
         function getGeneralSlots() {
-            const slots = JSON.parse(localStorage.getItem('bsp_slots') || JSON.stringify(DEFAULT_TIME_SLOTS));
-            return slots.sort();
-        }
-
-        function saveGeneralSlots(slots) {
-            slots.sort();
-            localStorage.setItem('bsp_slots', JSON.stringify(slots));
-            renderTimeSlots();
-            renderAdminSlots();
-            populateManualTimeDropdown();
+            return [...DEFAULT_TIME_SLOTS];
         }
 
         /* ----------------------------------------------------
@@ -1696,64 +1662,10 @@
         /* ----------------------------------------------------
            SCHEDULE CONFIGURATION ENGINE
         ---------------------------------------------------- */
-        function resetAllSlotsToDefault() {
-            localStorage.setItem('bsp_slots', JSON.stringify(DEFAULT_TIME_SLOTS));
-            localStorage.setItem('bsp_custom_slots', JSON.stringify({}));
-            renderAdminSlots();
-            renderTimeSlots();
-            populateManualTimeDropdown();
-            showToast("Horarios restablecidos a 10:00 - 19:00 hs", "success");
-        }
-
         function renderAdminSlots() {
             const container = document.getElementById('adminSlotsContainer');
-            const activeSlots = getGeneralSlots();
-
-            document.getElementById('slotsCountBadge').innerText = activeSlots.length;
-
-            if (activeSlots.length === 0) {
-                container.innerHTML = `<p class="text-xs text-red-500 font-bold">No hay horarios configurados. Restablece el horario base con el botón superior.</p>`;
-                lucide.createIcons();
-                return;
-            }
-
-            container.innerHTML = activeSlots.map(slot => `
-                <div class="inline-flex items-center gap-2 bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800 shadow-sm">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0062ff]"></i>
-                    <span>${slot} hs</span>
-                    <button onclick="removeTimeSlot('${slot}')" class="text-slate-400 hover:text-red-600 transition-colors ml-1 p-0.5" title="Eliminar ${slot}">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join('');
-
-            lucide.createIcons();
-        }
-
-        function addNewTimeSlot() {
-            const input = document.getElementById('newTimeSlotInput');
-            const val = input.value;
-            if (!val) {
-                showToast("Por favor selecciona una hora válida", "error");
-                return;
-            }
-
-            let slots = getGeneralSlots();
-            if (slots.includes(val)) {
-                showToast("Ese horario ya está disponible", "error");
-                return;
-            }
-            slots.push(val);
-            saveGeneralSlots(slots);
-            showToast(`Hora ${val} hs habilitada`, "success");
-            input.value = '';
-        }
-
-        function removeTimeSlot(slot) {
-            let slots = getGeneralSlots();
-            slots = slots.filter(s => s !== slot);
-            saveGeneralSlots(slots);
-            showToast(`Horario ${slot} hs retirado`, "info");
+            document.getElementById('slotsCountBadge').innerText = DEFAULT_TIME_SLOTS.length;
+            container.innerHTML = DEFAULT_TIME_SLOTS.map(slot => `<span class="inline-flex items-center bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800">${slot} hs</span>`).join('');
         }
 
         /* ----------------------------------------------------
@@ -2181,6 +2093,13 @@
             lucide.createIcons();
 
             // PASO CRÍTICO: RE-VERIFICACIÓN DE DISPONIBILIDAD ANTES DE GUARDAR
+            if (!getGeneralSlots().includes(bookingState.time)) {
+                showToast("Selecciona un horario válido entre 10:00 y 19:00 hs, excepto las 12:00.", "error");
+                confirmBtn.disabled = false;
+                await renderTimeSlots();
+                goToStep(2);
+                return;
+            }
             const occupiedNow = await getOccupiedSlotsForDate(bookingState.date);
             if (occupiedNow.includes(bookingState.time)) {
                 showToast(`¡Horario ocupado! Alguien acaba de reservar las ${bookingState.time} hs. Por favor selecciona otro horario libre.`, "error");
@@ -2555,6 +2474,10 @@
             const date = document.getElementById('manualDate').value;
             const time = document.getElementById('manualTime').value;
 
+            if (isSunday(date) || !getGeneralSlots().includes(time)) {
+                showToast("Selecciona un horario válido de lunes a sábado, excepto las 12:00.", "error");
+                return;
+            }
             const occupied = await getOccupiedSlotsForDate(date);
             if (occupied.includes(time)) {
                 showToast(`Ese horario (${time} hs) ya está reservado para esa fecha.`, "error");
