@@ -820,6 +820,14 @@
                         <div id="adminSlotsContainer" class="flex flex-wrap gap-2.5"></div>
                     </div>
 
+                    <div class="border-t border-slate-200 pt-5 space-y-3">
+                        <h4 class="text-sm font-bold text-slate-900">Marcar horas como ocupadas</h4>
+                        <p class="text-xs text-slate-500">Elige una fecha y bloquea o libera sus horas sin modificar los horarios habituales ni crear turnos.</p>
+                        <label for="blockedDateInput" class="text-xs font-bold text-slate-700">Fecha</label>
+                        <input type="date" id="blockedDateInput" onchange="renderBlockedDateSlots()" class="block bg-white border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600">
+                        <div id="blockedDateSlots" class="flex flex-wrap gap-2.5" aria-live="polite"></div>
+                    </div>
+
                 </div>
             </div>
 
@@ -1751,6 +1759,54 @@
             await saveTimeSlot(slot, false);
         }
 
+        async function getBlockedSlotsForDate(date) {
+            if (!supabaseClient || !date) return [];
+            const { data, error } = await supabaseClient.rpc('get_blocked_slots', { query_date: date });
+            if (error) throw error;
+            return (data || []).map(row => row.blocked_time);
+        }
+
+        async function renderBlockedDateSlots() {
+            const date = document.getElementById('blockedDateInput')?.value;
+            const container = document.getElementById('blockedDateSlots');
+            if (!container || !date) return;
+            container.textContent = 'Consultando disponibilidad...';
+            try {
+                const [blocked, occupied] = await Promise.all([
+                    getBlockedSlotsForDate(date), getOccupiedSlotsForDate(date)
+                ]);
+                if (date !== document.getElementById('blockedDateInput').value) return;
+                const slots = getGeneralSlots();
+                container.innerHTML = slots.length ? slots.map(slot => {
+                    const isBlocked = blocked.includes(slot);
+                    const hasAppointment = occupied.includes(slot) && !isBlocked;
+                    return `<button type="button" onclick="toggleBlockedSlot('${slot}', ${!isBlocked})" ${hasAppointment ? 'disabled' : ''}
+                        class="px-3 py-2 rounded-xl border text-xs font-bold ${isBlocked ? 'bg-red-50 border-red-300 text-red-700 hover:bg-red-100' : hasAppointment ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white border-slate-300 text-slate-700 hover:border-blue-500'}">
+                        ${slot} hs · ${isBlocked ? 'Ocupada · Liberar' : hasAppointment ? 'Con turno' : 'Libre · Bloquear'}
+                    </button>`;
+                }).join('') : '<p class="text-xs text-slate-500">No hay horarios habilitados.</p>';
+            } catch (error) {
+                container.textContent = 'No se pudieron consultar los bloqueos.';
+                showToast(error.message, 'error');
+            }
+        }
+
+        async function toggleBlockedSlot(slot, blocked) {
+            const date = document.getElementById('blockedDateInput').value;
+            if (!isAdminLoggedIn || !supabaseClient || !date || !getGeneralSlots().includes(slot)) return;
+            const container = document.getElementById('blockedDateSlots');
+            container.querySelectorAll('button').forEach(button => button.disabled = true);
+            const { error } = await supabaseClient.rpc('set_blocked_slot', {
+                p_date: date, p_time: slot, p_blocked: blocked,
+                p_passkey_hash: localStorage.getItem('ja_auth_hash')
+            });
+            if (error) showToast('No se pudo cambiar la hora: ' + error.message, 'error');
+            else showToast(`${slot} hs ${blocked ? 'marcada como ocupada' : 'liberada'}`, 'success');
+            await renderBlockedDateSlots();
+            if (bookingState.date === date) await renderTimeSlots();
+            await populateManualTimeDropdown();
+        }
+
         /* ----------------------------------------------------
            FINANCIAL & REVENUE REPORTING
         ---------------------------------------------------- */
@@ -2009,6 +2065,12 @@
             // 2. Consulta en vivo a Supabase si está conectado
             if (supabaseClient) {
                 try {
+                    try {
+                        const blocked = await getBlockedSlotsForDate(dateStr);
+                        blocked.forEach(time => occupied.add(time));
+                    } catch (error) {
+                        console.warn('No se pudieron consultar los bloqueos:', error);
+                    }
                     const { data, error } = await supabaseClient.rpc('get_booked_slots', { query_date: dateStr });
                     if (!error && data) {
                         data.forEach(row => occupied.add(row.booked_time));
@@ -2240,10 +2302,18 @@
                             goToStep(2);
                             return;
                         }
-                        console.warn("Aviso de guardado en la nube:", error);
+                        showToast('No se pudo guardar la reserva: ' + error.message, 'error');
+                        confirmBtn.disabled = false;
+                        confirmBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i> Confirmar Reserva`;
+                        await renderTimeSlots();
+                        goToStep(2);
+                        return;
                     }
                 } catch (e) {
-                    console.warn("Fallo guardando en Supabase Cloud:", e);
+                    showToast('No se pudo guardar la reserva en la nube.', 'error');
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i> Confirmar Reserva`;
+                    return;
                 }
             }
 
@@ -2302,6 +2372,8 @@
                 renderAdminMetrics();
                 renderAdminTable();
                 renderAdminSlots();
+                document.getElementById('blockedDateInput').value ||= getLocalDateString();
+                renderBlockedDateSlots();
                 renderFinancialReport();
                 populateManualDropdowns();
             } else {
@@ -2585,13 +2657,9 @@
                 reminded: false
             };
 
-            const appointments = getAppointments();
-            appointments.unshift(newAppointment);
-            saveAppointments(appointments);
-
             if (supabaseClient) {
                 try {
-                    await supabaseClient.from('appointments').insert([{
+                    const { error } = await supabaseClient.from('appointments').insert([{
                         id: newId,
                         client_name: name,
                         phone: phone,
@@ -2603,10 +2671,17 @@
                         status: 'Confirmado',
                         reminded: false
                     }]);
+                    if (error) throw error;
                 } catch (err) {
-                    console.warn("Fallo guardando en Supabase:", err);
+                    showToast('No se pudo guardar el turno: ' + err.message, 'error');
+                    await populateManualTimeDropdown();
+                    return;
                 }
             }
+
+            const appointments = getAppointments();
+            appointments.unshift(newAppointment);
+            saveAppointments(appointments);
 
             closeManualBookingModal();
             showToast("Turno manual agendado correctamente", "success");
